@@ -1,0 +1,137 @@
+name: 'MCPScope Security & Token-Tax Audit'
+description: 'Audit any remote MCP server or SKILL.md for OWASP tool poisoning, rug-pull drift, and context token tax via MCPScope.'
+author: 'TIALLA'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  mcp-url:
+    description: 'Public remote MCP server URL to audit (e.g. https://tialla.org/agentos/mcp)'
+    required: false
+  skill-path:
+    description: 'Path to a local SKILL.md file to audit instead of a remote MCP URL'
+    required: false
+  min-score:
+    description: 'Minimum security score (0-100) required to pass CI (default: 80)'
+    required: false
+    default: '80'
+  max-tokens:
+    description: 'Optional maximum tools/list token tax allowed (0 = unlimited)'
+    required: false
+    default: '0'
+  public:
+    description: 'Publish report to MCPScope public directory & generate shareable badge (true/false)'
+    required: false
+    default: 'true'
+  api-key:
+    description: 'Optional MCPScope Bearer API key (free tier: 15 audits/day; credits at https://tialla.org/mcpscope/#pricing)'
+    required: false
+  endpoint:
+    description: 'MCPScope API base URL'
+    required: false
+    default: 'https://tialla.org/mcpscope'
+
+outputs:
+  grade:
+    description: 'Security grade (A+, A, B, C, D, F)'
+    value: ${{ steps.audit.outputs.grade }}
+  score:
+    description: 'Numeric security score (0-100)'
+    value: ${{ steps.audit.outputs.score }}
+  token-tax:
+    description: 'Estimated context tokens per turn'
+    value: ${{ steps.audit.outputs.token_tax }}
+  report-url:
+    description: 'Shareable MCPScope audit report URL'
+    value: ${{ steps.audit.outputs.report_url }}
+  badge-url:
+    description: 'Embeddable SVG badge URL'
+    value: ${{ steps.audit.outputs.badge_url }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run MCPScope Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_MCP_URL: ${{ inputs.mcp-url }}
+        INPUT_SKILL_PATH: ${{ inputs.skill-path }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_PUBLIC: ${{ inputs.public }}
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_ENDPOINT: ${{ inputs.endpoint }}
+      run: |
+        node - <<'EOF'
+        const fs = require('node:fs');
+        const endpoint = (process.env.INPUT_ENDPOINT || 'https://tialla.org/mcpscope').replace(/\/+$/, '');
+        const mcpUrl = (process.env.INPUT_MCP_URL || '').trim();
+        const skillPath = (process.env.INPUT_SKILL_PATH || '').trim();
+        const minScore = Number(process.env.INPUT_MIN_SCORE || 80);
+        const maxTokens = Number(process.env.INPUT_MAX_TOKENS || 0);
+        const isPublic = (process.env.INPUT_PUBLIC || 'true').toLowerCase() !== 'false';
+        const apiKey = (process.env.INPUT_API_KEY || '').trim();
+
+        if (!mcpUrl && !skillPath) {
+          console.error('::error::Provide either mcp-url or skill-path');
+          process.exit(1);
+        }
+
+        const headers = { 'Content-Type': 'application/json', 'User-Agent': 'MCPScope-GitHub-Action/1.0' };
+        if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
+
+        (async () => {
+          let url, body;
+          if (mcpUrl) {
+            url = `${endpoint}/api/v1/scan`;
+            body = { url: mcpUrl, public: isPublic };
+          } else {
+            const content = fs.readFileSync(skillPath, 'utf8');
+            url = `${endpoint}/api/v1/audit-skill`;
+            body = { content, name: skillPath, public: isPublic };
+          }
+          const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            console.error(`::error::MCPScope API error (${res.status}): ${data.error || JSON.stringify(data)}`);
+            process.exit(1);
+          }
+          const scores = data.scores || {};
+          const grade = String(scores.grade || data.grade || 'N/A');
+          const score = Number(scores.overall ?? scores.security ?? data.score ?? 0);
+          const tokenTax = Number(data.tokenTax?.totalTokens ?? data.tokenEstimate ?? 0);
+          const reportUrl = String(data.reportUrl || '');
+          const badgeUrl = String(data.badgeUrl || '');
+
+          const outFile = process.env.GITHUB_OUTPUT;
+          if (outFile) {
+            fs.appendFileSync(outFile, `grade=${grade}\nscore=${score}\ntoken_tax=${tokenTax}\nreport_url=${reportUrl}\nbadge_url=${badgeUrl}\n`);
+          }
+          const summaryFile = process.env.GITHUB_STEP_SUMMARY;
+          if (summaryFile) {
+            fs.appendFileSync(summaryFile, [
+              `### MCPScope Security & Token-Tax Audit`,
+              `- **Target**: \`${mcpUrl || skillPath}\``,
+              `- **Grade / Score**: **${grade}** (${score}/100)`,
+              `- **Context Token Tax**: ${tokenTax} tokens/turn`,
+              reportUrl ? `- **Full Report**: ${reportUrl}` : '',
+              badgeUrl ? `- **README Badge**: \`![MCPScope](${badgeUrl})\`` : '',
+              '',
+            ].filter(Boolean).join('\n'));
+          }
+          console.log(`MCPScope Grade=${grade} Score=${score}/100 TokenTax=${tokenTax} Report=${reportUrl}`);
+          if (score < minScore) {
+            console.error(`::error::MCPScope score ${score} is below min-score threshold ${minScore}`);
+            process.exit(1);
+          }
+          if (maxTokens > 0 && tokenTax > maxTokens) {
+            console.error(`::error::MCPScope token tax ${tokenTax} exceeds max-tokens threshold ${maxTokens}`);
+            process.exit(1);
+          }
+        })().catch((err) => {
+          console.error(`::error::${err.message}`);
+          process.exit(1);
+        });
+        EOF
