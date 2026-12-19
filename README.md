@@ -1,6 +1,8 @@
 # MCPScope
 
 [![MCPScope Grade A+](https://tialla.org/mcpscope/badge/6f52a4c745f7.svg)](https://tialla.org/mcpscope/report/6f52a4c745f7)
+[![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.TiallaGames%2Fmcpscope-38bdf8)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.TiallaGames/mcpscope)
+[![Add to Claude](https://img.shields.io/badge/Add_to-Claude-D97757?logo=claude&logoColor=white)](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPScope&connectorUrl=https%3A%2F%2Ftialla.org%2Fmcpscope%2Fmcp)
 
 **Audit any MCP server or Agent `SKILL.md` before your AI agent trusts it.**
 
