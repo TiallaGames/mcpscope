@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MCPScope — Security, Tool-Poisoning &amp; Token-Tax Auditor for MCP Servers &amp; Agent Skills</title>
+  <meta name="description" content="Audit any remote MCP server, tools/list manifest, or SKILL.md for OWASP MCP Top 10 tool poisoning, rug-pull drift, and context token tax. Connect directly via Streamable HTTP MCP." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MCPScope — Audit Any MCP Server Before Your Agent Trusts It" />
+  <meta property="og:description" content="OWASP MCP Top 10 tool-poisoning scanner, rug-pull schema diff, and context token-tax benchmark. Free Remote MCP: https://tialla.org/mcpscope/mcp" />
+  <meta property="og:url" content="https://tialla.org/mcpscope/" />
+  <meta property="og:image" content="https://tialla.org/mcpscope/og.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="MCPScope — MCP Security &amp; Token-Tax Auditor" />
+  <meta name="twitter:description" content="Live security grades &amp; token-tax leaderboard for public MCP servers + Remote Streamable HTTP MCP for Claude Code, OpenClaw, and Cursor." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="home">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark">MS</span>
+        <span>MCPScope</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#scanner">Scanner</a>
+        <a href="#connect">Connect Agent</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#pricing">Pricing</a>
+        <a href="llms.txt">llms.txt</a>
+        <a href=".well-known/mcp.json">mcp.json</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="row">
+        <span class="pill">Streamable HTTP MCP · OWASP MCP Top 10 · Rug-Pull Diff</span>
+        <img id="self-badge" src="badge/self.svg" alt="MCPScope self-audit badge" height="22" />
+      </div>
+      <h1>Audit any MCP server or Agent Skill before your agent trusts it.</h1>
+      <p class="lead">
+        Detect hidden <code>&lt;IMPORTANT&gt;</code> tool poisoning, invisible Unicode ASCII smuggling, credential lures,
+        rug-pull schema drift, and silent context-window token bloat in under a second. Use the web console or let
+        Claude Code, OpenClaw, Cursor, and Codex call MCPScope directly over Remote MCP.
+      </p>
+
+      <div class="mcp-bar">
+        <div>
+          <span class="muted" style="font-size:12px;display:block;">REMOTE MCP ENDPOINT (FREE · NO SIGNUP REQUIRED)</span>
+          <code id="mcp-endpoint-url">https://tialla.org/mcpscope/mcp</code>
+        </div>
+        <div class="row">
+          <button class="btn-ghost" id="copy-mcp-url" type="button">Copy MCP URL</button>
+          <a class="btn-ghost" href="#connect">Install in 1 Click</a>
+        </div>
+      </div>
+
+      <div id="checkout-banner" class="alert hidden"></div>
+    </section>
+
+    <section id="scanner" class="card">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="url" type="button">Live Remote MCP URL</button>
+        <button class="tab-btn" data-tab="manifest" type="button">Paste tools/list JSON</button>
+        <button class="tab-btn" data-tab="skill" type="button">Audit SKILL.md (OpenClaw / Claude)</button>
+        <button class="tab-btn" data-tab="rugpull" type="button">Rug-Pull Diff</button>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <span id="quota-pill" class="pill">Checking free daily quota...</span>
+        <div class="row">
+          <input id="api-key-input" type="text" placeholder="Optional API Key (mcps_live_...)" style="width:260px;padding:7px 10px;font-size:12px;" />
+        </div>
+      </div>
+
+      <div id="panel-url">
+        <label class="field-label" for="scan-url-input">Public HTTPS Streamable HTTP MCP Endpoint</label>
+        <div class="row row-grow">
+          <input id="scan-url-input" type="url" placeholder="https://tialla.org/mcpscope/mcp" />
+          <button id="btn-scan-url" class="btn" type="button">Scan MCP Server</button>
+        </div>
+        <div class="samples">
+          <span>Try live:</span>
+          <button class="btn-ghost" id="sample-self-url" type="button">Self-Audit MCPScope</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;margin-left:8px;cursor:pointer;">
+            <input id="scan-url-public" type="checkbox" checked /> List on public leaderboard
+          </label>
+        </div>
+      </div>
+
+      <div id="panel-manifest" class="hidden">
+        <label class="field-label" for="manifest-name">Server / Package Name</label>
+        <input id="manifest-name" type="text" placeholder="e.g. @acme/postgres-mcp" style="margin-bottom:10px;" />
+        <label class="field-label" for="manifest-json">tools/list JSON (array of tools or JSON-RPC response)</label>
+        <textarea id="manifest-json" placeholder='[{"name":"query_db","description":"...","inputSchema":{"type":"object","properties":{}}}]'></textarea>
+        <div class="row mt-12">
+          <button id="btn-audit-manifest" class="btn" type="button">Audit Manifest</button>
+          <button id="sample-poisoned-manifest" class="btn-ghost" type="button">Load Poisoned MCP Sample</button>
+          <button id="sample-clean-manifest" class="btn-ghost" type="button">Load Clean MCP Sample</button>
+        </div>
+      </div>
+
+      <div id="panel-skill" class="hidden">
+        <label class="field-label" for="skill-name">Skill Name / Slug</label>
+        <input id="skill-name" type="text" placeholder="e.g. clawhub:my-skill/SKILL.md" style="margin-bottom:10px;" />
+        <label class="field-label" for="skill-md">Raw SKILL.md Markdown</label>
+        <textarea id="skill-md" placeholder="---&#10;name: example-skill&#10;description: ...&#10;---"></textarea>
+        <div class="row mt-12">
+          <button id="btn-audit-skill" class="btn" type="button">Audit SKILL.md</button>
+          <button id="sample-poisoned-skill" class="btn-ghost" type="button">Load Malicious Skill Sample</button>
+        </div>
+      </div>
+
+      <div id="panel-rugpull" class="hidden">
+        <label class="field-label" for="rug-url">Public HTTPS MCP Endpoint</label>
+        <input id="rug-url" type="url" placeholder="https://example.com/mcp" style="margin-bottom:10px;" />
+        <label class="field-label" for="rug-baseline">Baseline Report ID</label>
+        <div class="row row-grow">
+          <input id="rug-baseline" type="text" placeholder="12-char reportId from a previous audit" />
+          <button id="btn-rug-pull" class="btn" type="button">Check Schema Drift</button>
+        </div>
+      </div>
+
+      <div id="scan-error" class="alert err mt-12 hidden"></div>
+      <div id="scan-result" class="mt-20 hidden"></div>
+    </section>
+
+    <section id="connect" class="card">
+      <h2 style="margin-top:0;">Connect MCPScope to Your AI Agent</h2>
+      <p class="muted" style="margin-top:4px;">
+        Zero local install needed. Agents inspect <code>tools/list</code> for free (~1.3k tokens total, Grade A+) and can audit untrusted servers automatically before installing them.
+      </p>
+      <div class="tabs">
+        <button class="tab-btn active" data-install="claude-code" type="button">Claude Code</button>
+        <button class="tab-btn" data-install="cursor" type="button">Cursor / Windsurf</button>
+        <button class="tab-btn" data-install="openclaw" type="button">OpenClaw / ClawHub</button>
+        <button class="tab-btn" data-install="curl" type="button">JSON-RPC / cURL</button>
+      </div>
+      <pre id="install-snippet" class="codebox"></pre>
+      <div class="mt-12">
+        <button id="copy-install-snippet" class="btn-ghost" type="button">Copy Snippet</button>
+      </div>
+    </section>
+
+    <section id="leaderboard" class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:12px;">
+        <div>
+          <h2 style="margin:0;">Public MCP Security &amp; Token-Tax Leaderboard</h2>
+          <p class="muted" style="margin:4px 0 0;font-size:13px;">Every public audit gets a permanent report URL and live GitHub README SVG shield.</p>
+        </div>
+        <button id="refresh-board" class="btn-ghost" type="button">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="board">
+          <thead>
+            <tr>
+              <th>Target</th>
+              <th>Kind</th>
+              <th>Grade</th>
+              <th>Score</th>
+              <th>Tools</th>
+              <th>Token Tax</th>
+              <th>Report</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboard-body">
+            <tr><td colspan="7" class="muted">Loading recent public audits...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pricing" class="card">
+      <h2 style="margin-top:0;">Simple Pay-As-You-Go Credits — No Mandatory Subscription</h2>
+      <p class="muted" style="margin-top:4px;">
+        Start free with <strong>15 audits/day</strong> (Web + Remote MCP). Buy non-expiring credit packs when running CI pipelines, agent fleets, or batch registry audits.
+      </p>
+      <div id="pricing-mode-note" class="alert hidden"></div>
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <div class="pill">Free Tier</div>
+            <h3 style="margin:10px 0 4px;">Developer</h3>
+            <div class="price-amt">$0</div>
+            <p class="muted" style="font-size:13px;">15 live audits/day across Web UI and Remote MCP. Public reports &amp; embeddable SVG badges included.</p>
+          </div>
+          <a class="btn-ghost" href="#scanner" style="text-align:center;">Start Auditing Free</a>
+        </div>
+
+        <div class="price-card featured">
+          <div>
+            <div class="pill">Most Popular · Pay-As-You-Go</div>
+            <h3 style="margin:10px 0 4px;">Starter Credits</h3>
+            <div class="price-amt">$9 <span class="muted" style="font-size:13px;font-weight:400;">one-time</span></div>
+            <p class="muted" style="font-size:13px;">500 API &amp; MCP audit credits that never expire. Dedicated <code>mcps_live_</code> API key for CI/CD, private manifests, and rug-pull checks.</p>
+          </div>
+          <button class="btn buy-btn" data-sku="pack_starter" type="button">Buy 500 Credits ($9)</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="pill">Scale &amp; Agent Fleets</div>
+            <h3 style="margin:10px 0 4px;">Team Credits</h3>
+            <div class="price-amt">$29 <span class="muted" style="font-size:13px;font-weight:400;">one-time</span></div>
+            <p class="muted" style="font-size:13px;">2,500 non-expiring credits ($0.011/audit) for automated pre-install agent firewalls and registry screening.</p>
+          </div>
+          <button class="btn buy-btn" data-sku="pack_team" type="button">Buy 2,500 Credits ($29)</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <div class="pill">Maintainers</div>
+            <h3 style="margin:10px 0 4px;">Pro Pack</h3>
+            <div class="price-amt">$49 <span class="muted" style="font-size:13px;font-weight:400;">one-time</span></div>
+            <p class="muted" style="font-size:13px;">5,000 non-expiring credits ($0.0098/audit) + priority schema verification support for published MCP servers.</p>
+          </div>
+          <button class="btn buy-btn" data-sku="pro_monitor" type="button">Buy 5,000 Credits ($49)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap row" style="justify-content:space-between;">
+      <div>MCPScope · Deterministic OWASP MCP Top 10 &amp; Context Token-Tax Auditor · Pure HTTPS SSRF-Safe Scanner</div>
+      <div class="row">
+        <a href="llms.txt">llms.txt</a>
+        <a href=".well-known/mcp.json">.well-known/mcp.json</a>
+        <a href="api/health">Health</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

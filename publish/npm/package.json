@@ -1,0 +1,25 @@
+{
+  "name": "mcpscope-cli",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI & stdio MCP bridge for MCPScope (OWASP MCP Top 10 tool-poisoning, rug-pull, and context token-tax auditor).",
+  "bin": {
+    "mcpscope": "./bin/mcpscope.mjs"
+  },
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://tialla.org/mcpscope/",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "tool-poisoning",
+    "owasp-mcp",
+    "clawhub",
+    "openclaw",
+    "claude-code",
+    "token-budget"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}

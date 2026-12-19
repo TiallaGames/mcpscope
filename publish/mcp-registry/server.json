@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.tialla/mcpscope",
+  "title": "MCPScope — MCP Security, Tool-Poisoning & Token-Tax Auditor",
+  "description": "Audit remote MCP servers, tools/list manifests, and Agent SKILL.md files for OWASP MCP Top 10 tool poisoning, invisible Unicode smuggling, rug-pull drift, and context token tax.",
+  "version": "1.0.0",
+  "websiteUrl": "https://tialla.org/mcpscope/",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://tialla.org/mcpscope/mcp"
+    }
+  ]
+}

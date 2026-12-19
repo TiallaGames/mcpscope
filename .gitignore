@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.local-state/
+*.sqlite3*
+dist/
+*.zip
+*.sha256
+.env
