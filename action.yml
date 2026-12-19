@@ -98,10 +98,11 @@ runs:
             console.error(`::error::MCPScope API error (${res.status}): ${data.error || JSON.stringify(data)}`);
             process.exit(1);
           }
-          const scores = data.scores || {};
-          const grade = String(scores.grade || data.grade || 'N/A');
-          const score = Number(scores.overall ?? scores.security ?? data.score ?? 0);
-          const tokenTax = Number(data.tokenTax?.totalTokens ?? data.tokenEstimate ?? 0);
+          const rep = data.report || data;
+          const scores = rep.scores || data.scores || {};
+          const grade = String(scores.grade || rep.grade || data.grade || 'N/A');
+          const score = Number(scores.overall ?? scores.security ?? rep.score ?? data.score ?? 0);
+          const tokenTax = Number(rep.totalTokens ?? data.tokenTax?.totalTokens ?? data.tokenEstimate ?? 0);
           const reportUrl = String(data.reportUrl || '');
           const badgeUrl = String(data.badgeUrl || '');
 
